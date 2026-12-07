@@ -1,7 +1,7 @@
 /**
  * Optional Cloudflare Worker backend. Everything degrades silently to in-browser "Local mode".
  */
-export const API_BASE: string = (import.meta.env.VITE_API_BASE ?? '').replace(/\/+$/, '');
+export const API_BASE: string = (import.meta.env?.VITE_API_BASE ?? '').replace(/\/+$/, '');
 
 export type ApiMode = 'checking' | 'connected' | 'local';
 
