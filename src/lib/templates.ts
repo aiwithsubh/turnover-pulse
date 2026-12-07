@@ -18,6 +18,13 @@ function f(facts: Facts, key: string): string {
   return typeof v === 'number' ? v.toLocaleString('en-US') : v;
 }
 
+/** "none of the 99" when every task is uninspected, otherwise "12 of the 99". */
+function gapPhrase(facts: Facts): string {
+  const missing = f(facts, 'uninspectedTasks');
+  const total = f(facts, 'newTaskTotal');
+  return missing === total ? `none of the ${total}` : `${missing} of the ${total}`;
+}
+
 function money(facts: Facts, key: string): string {
   const v = facts[key];
   if (typeof v !== 'number') throw new MissingFactError(`missing number: ${key}`);
@@ -81,7 +88,7 @@ const coverage: Record<Tone, TemplateFn> = {
 
 I was looking at ${f(x, 'account')}’s inspection coverage this morning and spotted something worth a quick check. Over the last ${f(x, 'recentDays')} days, ${f(x, 'coverageNowPct')}% of turnovers were inspected, down from ${f(x, 'coveragePriorPct')}% before.
 
-Most of the gap comes from one place: ${f(x, 'uninspectedTasks')} of the ${f(x, 'newTaskTotal')} “${f(x, 'newTaskType')}” tasks have no inspection. That pattern usually means the recording link isn’t attached to that task type in ${f(x, 'pms')}, so cleaners never see it.
+Most of the gap comes from one place: ${gapPhrase(x)} “${f(x, 'newTaskType')}” tasks ${x.uninspectedTasks === x.newTaskTotal ? 'has an inspection' : 'have no inspection'}. That pattern usually means the recording link isn’t attached to that task type in ${f(x, 'pms')}, so cleaners never see it.
 
 Could you check whether the link is on the “${f(x, 'newTaskType')}” task template? I’m happy to jump on a call and fix it together.
 
@@ -92,7 +99,7 @@ Customer Success`,
     subject: `${f(x, 'account')}: coverage down to ${f(x, 'coverageNowPct')}%`,
     body: `Hi ${f(x, 'opsLeadFirstName')},
 
-${f(x, 'account')}’s inspection coverage dropped to ${f(x, 'coverageNowPct')}% over the last ${f(x, 'recentDays')} days (from ${f(x, 'coveragePriorPct')}%). ${f(x, 'uninspectedTasks')} of ${f(x, 'newTaskTotal')} “${f(x, 'newTaskType')}” tasks have no inspection.
+${f(x, 'account')}’s inspection coverage dropped to ${f(x, 'coverageNowPct')}% over the last ${f(x, 'recentDays')} days (from ${f(x, 'coveragePriorPct')}%). ${gapPhrase(x).replace(/^n/, 'N')} “${f(x, 'newTaskType')}” tasks ${x.uninspectedTasks === x.newTaskTotal ? 'has an inspection' : 'have no inspection'}.
 
 Can you confirm the recording link is attached to the “${f(x, 'newTaskType')}” task type in ${f(x, 'pms')}? That should bring coverage straight back.
 

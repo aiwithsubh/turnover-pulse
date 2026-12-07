@@ -173,7 +173,9 @@ export function coverageDropAlert(ds: Dataset, accountId: string): Alert | null 
     accountName: acc.name,
     severity: 'high',
     title: `Coverage fell from ${priorPct}% to ${recentPct}%`,
-    explanation: `Over the last ${r.recentDays} days only ${recentPct}% of turnovers were inspected, down from ${priorPct}% before. ${uninspected} of the ${gap.total} “${gapType}” tasks have no inspection at all, which usually means the recording link is not attached to that task type in ${acc.pms}.`,
+    explanation: `Over the last ${r.recentDays} days only ${recentPct}% of turnovers were inspected, down from ${priorPct}% before. ${
+      uninspected === gap.total ? `None of the ${gap.total}` : `${uninspected} of the ${gap.total}`
+    } “${gapType}” tasks ${uninspected === gap.total ? 'has' : 'have'} an inspection, which usually means the recording link is not attached to that task type in ${acc.pms}.`,
     evidence: [
       { label: `Last ${r.recentDays} days`, value: `${recent.inspections} inspections / ${recent.turnovers} turnovers (${recentPct}%)` },
       { label: `Days ${r.priorFrom}–${r.priorTo}`, value: `${prior.inspections} / ${prior.turnovers} (${priorPct}%)` },
