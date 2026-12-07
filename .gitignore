@@ -11,3 +11,4 @@ test-results
 .lighthouseci
 .DS_Store
 .claude/
+.vitest
