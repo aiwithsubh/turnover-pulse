@@ -1,0 +1,29 @@
+# Cloudflare Worker for Turnover Pulse. Free plan only: no paid add-ons.
+name = "turnover-pulse-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Daily cleanup of expired rate-limit counters (Cron Triggers are free).
+[triggers]
+crons = ["17 3 * * *"]
+
+[vars]
+ALLOWED_ORIGINS = "https://aiwithsubh.github.io,http://localhost:5181,http://localhost:4173"
+# Public demo secret, same value the browser panel uses (see src/lib/webhook.ts). Not a real secret.
+DEMO_WEBHOOK_SECRET = "whsec_dHVybm92ZXItcHVsc2UtZGVtby1zZWNyZXQtMjAyNg=="
+
+# Secrets (set with `wrangler secret put`, never committed): GROQ_API_KEY, GEMINI_API_KEY, WEBHOOK_SECRET
+
+[ai]
+binding = "AI"
+
+# Filled in by `wrangler d1 create` / `wrangler kv namespace create` (IDs are not secrets).
+[[d1_databases]]
+binding = "DB"
+database_name = "turnover-pulse"
+database_id = "REPLACE_WITH_D1_ID"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_WITH_KV_ID"
