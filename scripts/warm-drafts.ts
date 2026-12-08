@@ -3,6 +3,7 @@
  * and English + Spanish for cleaner notes), so the live demo shows LLM text instantly.
  *
  *   VITE_API_BASE=https://turnover-pulse-api.<you>.workers.dev npm run warm-drafts
+ *   ... npm run warm-drafts -- --fresh   (ignore the cache, e.g. after adding Groq / Gemini keys)
  *
  * Run it on the day of the demo: claim deadlines and stay dates are relative to today, so the
  * cache key (a hash of the facts) changes from one day to the next.
@@ -13,7 +14,9 @@ import { DEFAULT_SEED, generateDataset } from '../src/lib/generator';
 import type { Tone } from '../src/lib/templates';
 import type { Language } from '../src/lib/types';
 
-const base = (process.env.VITE_API_BASE ?? process.argv[2] ?? '').replace(/\/+$/, '');
+const args = process.argv.slice(2);
+const fresh = args.includes('--fresh');
+const base = (process.env.VITE_API_BASE ?? args.find((a) => !a.startsWith('--')) ?? '').replace(/\/+$/, '');
 if (!base) {
   console.error('Set VITE_API_BASE (or pass the Worker URL as the first argument).');
   process.exit(2);
@@ -29,7 +32,7 @@ for (const alert of allAlerts(ds)) {
       for (const language of languages) {
         jobs.push({
           label: `${alert.accountName} · ${alert.type} · ${rec.name} · ${tone} · ${language}`,
-          body: draftRequestBody(alert, { tone, language, recipientIndex }),
+          body: draftRequestBody(alert, { tone, language, recipientIndex, regenerate: fresh }),
         });
       }
     }

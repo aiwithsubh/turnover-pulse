@@ -36,6 +36,7 @@ Generated 8 December 2026 from `npm run gates`, Lighthouse CI, and the GitHub Ac
 
 - Deployed at `https://turnover-pulse-api.turnover-pulse.workers.dev` (Cloudflare Free plan). `/health` answers, and CORS allows only the Pages origin.
 - A live `/draft` call returned a Workers AI draft (`@cf/meta/llama-3.2-3b-instruct`) that passed the anti-hallucination check.
+- `npm run warm-drafts`: **16 / 16** demo drafts cached from an LLM (Workers AI). On the first pass two replies failed the anti-hallucination check and were retried; the check did its job.
 - Groq and Gemini keys are not set yet, so the chain currently starts at Workers AI. Every other part is unchanged.
 
 ## Bugs the live Worker exposed (fixed)
