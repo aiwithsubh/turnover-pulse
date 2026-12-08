@@ -22,8 +22,8 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "turnover-pulse"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "d651d8ef-283f-4ea3-bf77-553ad93a9f29"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "REPLACE_WITH_KV_ID"
+id = "fb9a0bc36a4e413db59f76e1e2c13948"
