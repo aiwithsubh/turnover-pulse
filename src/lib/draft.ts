@@ -1,5 +1,5 @@
 import { type Alert, draftFactsFor } from './alerts';
-import { API_BASE, apiStatus, fetchWithTimeout } from './api';
+import { API_BASE, apiStatus, fetchWithTimeout, isOnline } from './api';
 import { renderedToText, renderTemplate, supportsLanguage, type Tone } from './templates';
 import type { Language } from './types';
 import { validateDraft } from './validate';
@@ -71,7 +71,7 @@ export function draftRequestBody(alert: Alert, opts: DraftOptions): DraftRequest
 export async function draftFix(alert: Alert, opts: DraftOptions): Promise<DraftResult> {
   const fallback = () => templateDraft(alert, opts);
   try {
-    if ((await apiStatus()) !== 'connected') return fallback();
+    if ((await apiStatus()) !== 'connected' || !isOnline()) return fallback();
     const body = draftRequestBody(alert, opts);
     const res = await fetchWithTimeout(
       `${API_BASE}/draft`,

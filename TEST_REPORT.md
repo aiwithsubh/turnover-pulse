@@ -7,8 +7,8 @@ Generated 8 December 2026 from `npm run gates`, Lighthouse CI, and the GitHub Ac
 | 1. TypeScript strict (`tsc --noEmit`, app + Worker + Worker tests) | ✅ Pass | 0 errors. Includes `strict`, `noUncheckedIndexedAccess`, `noUnusedLocals` |
 | 1. ESLint | ✅ Pass | 0 errors, 0 warnings |
 | 2. Unit tests (Vitest) | ✅ **79 / 79** | webhook 16, score 9, alerts 18, templates 8, generator 10, events 5, validator 13 |
-| 2. Worker tests (Miniflare, local) | ✅ **23 / 23** | LLM chain with mocked HTTP 9, `/health` 2, `/draft` 6, `/webhook` 5, SQL view 1 |
-| 3. End-to-end (Playwright, Chromium, production build) | ✅ **19 passed, 1 skipped** | Skipped: "Worker reachable shows an LLM pill", which runs once the Worker is deployed (`EXPECT_WORKER=1`) |
+| 2. Worker tests (Miniflare, local) | ✅ **24 / 24** | LLM chain with mocked HTTP 9, `/health` 2, `/draft` 6, `/webhook` 6, SQL view 1 |
+| 3. End-to-end (Playwright, Chromium, production build) | ✅ **20 / 20** | Run against the deployed Worker, including "Worker reachable shows an LLM source pill" (`EXPECT_WORKER=1`) |
 | 3. Zero console errors or warnings | ✅ Pass | Enforced on every E2E test by an automatic fixture |
 | 4. Error boundary per view | ✅ In place | `ErrorBoundary` wraps each route, with a "Reload view" fallback |
 | 5. Accessibility (axe, WCAG 2.1 A/AA) | ✅ 0 serious / critical | home, account, recap, claim packet, open draft panel, plus dark theme for home and account. Keyboard focus test passes. |
@@ -28,10 +28,17 @@ Generated 8 December 2026 from `npm run gates`, Lighthouse CI, and the GitHub Ac
 
 **LLM chain:** success on Groq. Groq 429 → Gemini. Groq and Gemini 5xx (each retried once) → Workers AI. All fail → template. A timeout falls through. An invented number is rejected. Providers without a key are skipped. The overall budget stops the chain. Gemini "thought" parts are ignored.
 
-**Worker (Miniflare):** a cache hit skips providers, Regenerate bypasses the cache, the per-IP limit (10/min) forces the template, and all providers failing returns "template" (HTTP 200, no error). Invalid input gets 400 and a body over 64 KB gets 413. Usage is logged to D1. Webhooks: real secret accepted, demo secret labelled `demo`, replay gets 409 through the D1 unique key, tampered gets 401, stale gets 401, malformed gets 400. CORS is only allowed for the Pages origin. The SQL health view works on an empty account.
+**Worker (Miniflare):** a cache hit skips providers, Regenerate bypasses the cache, the per-IP limit (10/min) forces the template, and all providers failing returns "template" (HTTP 200, no error). Invalid input gets 400 and a body over 64 KB gets 413. Usage is logged to D1. Webhooks: real secret accepted, demo secret labelled `demo`, a replay is acknowledged (200 `duplicate`) but stored only once through the D1 unique key, tampered gets 401 (or a 200 `rejected` body when the demo panel asks, so the page logs no error), stale gets 401, malformed gets 400. CORS is only allowed for the Pages origin. The SQL health view works on an empty account.
 
 **End-to-end:** the home screen shows 4 accounts with Lakeside first. Lakeside shows both alerts. `inspection.failed` lowers the score, replay is rejected as a duplicate, tamper shows "signature invalid", and Reset restores the exact score. The other two events are accepted, and damage $ rises by $650. The claim clock shows "Day 9 of 14", and Copy claim summary puts the right text on the clipboard. Draft fix with the Worker blocked shows the Template pill, and Copy works. Tone and Spanish switch correctly. Deep links survive a refresh. Unknown routes show a friendly page. The app works with the network off after load. There's no horizontal scroll at 375 px. The theme toggle is remembered.
 
-## Not yet run
+## Live Worker
 
-- **"Worker reachable" E2E and `npm run warm-drafts`**: these need the Cloudflare Worker deployed, which needs your `wrangler login` and API keys.
+- Deployed at `https://turnover-pulse-api.turnover-pulse.workers.dev` (Cloudflare Free plan). `/health` answers, and CORS allows only the Pages origin.
+- A live `/draft` call returned a Workers AI draft (`@cf/meta/llama-3.2-3b-instruct`) that passed the anti-hallucination check.
+- Groq and Gemini keys are not set yet, so the chain currently starts at Workers AI. Every other part is unchanged.
+
+## Bugs the live Worker exposed (fixed)
+
+- The demo's replay and tamper got 409 and 401 responses, which the browser logs as console errors. A duplicate is now acknowledged with 200 (correct for at-least-once delivery), and the demo panel asks for rejections in the body. Real senders still get 401.
+- With the network off, the app still tried to reach the Worker. It now skips the Worker while the browser reports it's offline.

@@ -163,12 +163,23 @@ describe('POST /webhook', () => {
     expect(await (await post({ ...h })).json()).toEqual({ result: 'accepted', source: 'demo' });
   });
 
-  it('rejects a replay of the same webhook-id as a duplicate (D1 unique key)', async () => {
+  it('acknowledges a replay of the same webhook-id but does not store it again (D1 unique key)', async () => {
     const h = await signWebhook(DEMO_SECRET, 'msg_dup_1', now(), payload);
-    expect((await post({ ...h })).status).toBe(200);
+    expect(await (await post({ ...h })).json()).toEqual({ result: 'accepted', source: 'demo' });
     const again = await post({ ...h });
-    expect(again.status).toBe(409);
+    expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ result: 'duplicate' });
+    const db = await mf.getD1Database('DB');
+    const row = await db.prepare("SELECT COUNT(*) AS n FROM webhook_events WHERE webhook_id = 'msg_dup_1'").first<{ n: number }>();
+    expect(row?.n).toBe(1);
+  });
+
+  it('the demo panel gets rejections in the body; real senders get 401', async () => {
+    const h = await signWebhook(DEMO_SECRET, 'msg_t_9', now(), payload);
+    const demo = await post({ ...h, 'x-demo-report': '1' }, payload + ' ');
+    expect(demo.status).toBe(200);
+    expect(await demo.json()).toEqual({ result: 'rejected', error: 'signature_invalid' });
+    expect((await post({ ...h }, payload + ' ')).status).toBe(401);
   });
 
   it('rejects a tampered body, a stale timestamp and malformed headers', async () => {

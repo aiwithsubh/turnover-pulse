@@ -5,6 +5,11 @@ export const API_BASE: string = (import.meta.env?.VITE_API_BASE ?? '').replace(/
 
 export type ApiMode = 'checking' | 'connected' | 'local';
 
+/** Skip the Worker while the browser says it is offline: no failed request, so no console noise. */
+export function isOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
 let statusPromise: Promise<ApiMode> | null = null;
 
 /** Allows tests to force Local mode by blocking the Worker (`?local=1` in the URL). */
@@ -30,7 +35,7 @@ export async function fetchWithTimeout(url: string, init: RequestInit, ms: numbe
 export function apiStatus(): Promise<ApiMode> {
   if (!statusPromise) {
     statusPromise = (async (): Promise<ApiMode> => {
-      if (!API_BASE || forcedLocal()) return 'local';
+      if (!API_BASE || forcedLocal() || !isOnline()) return 'local';
       try {
         const res = await fetchWithTimeout(`${API_BASE}/health`, { method: 'GET' }, 2000);
         if (!res.ok) return 'local';
@@ -52,7 +57,7 @@ export interface UsageToday {
 }
 
 export async function fetchUsage(): Promise<UsageToday | null> {
-  if ((await apiStatus()) !== 'connected') return null;
+  if ((await apiStatus()) !== 'connected' || !isOnline()) return null;
   try {
     const res = await fetchWithTimeout(`${API_BASE}/usage`, { method: 'GET' }, 2000);
     if (!res.ok) return null;
@@ -70,9 +75,13 @@ export interface RemoteEvent {
 }
 
 export async function postWebhook(headers: Record<string, string>, body: string): Promise<{ status: number; result: string } | null> {
-  if ((await apiStatus()) !== 'connected') return null;
+  if ((await apiStatus()) !== 'connected' || !isOnline()) return null;
   try {
-    const res = await fetchWithTimeout(`${API_BASE}/webhook`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body }, 4000);
+    const res = await fetchWithTimeout(
+      `${API_BASE}/webhook`,
+      { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'x-demo-report': '1' }, body },
+      4000,
+    );
     const json = (await res.json().catch(() => ({}))) as { result?: string; error?: string };
     return { status: res.status, result: json.result ?? json.error ?? 'unknown' };
   } catch {
@@ -81,7 +90,7 @@ export async function postWebhook(headers: Record<string, string>, body: string)
 }
 
 export async function fetchEvents(): Promise<RemoteEvent[] | null> {
-  if ((await apiStatus()) !== 'connected') return null;
+  if ((await apiStatus()) !== 'connected' || !isOnline()) return null;
   try {
     const res = await fetchWithTimeout(`${API_BASE}/events`, { method: 'GET' }, 3000);
     if (!res.ok) return null;

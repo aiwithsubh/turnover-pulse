@@ -28,7 +28,7 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
   if (origin && allowed.includes(origin)) {
     h['access-control-allow-origin'] = origin;
     h['access-control-allow-methods'] = 'GET, POST, OPTIONS';
-    h['access-control-allow-headers'] = 'content-type, webhook-id, webhook-timestamp, webhook-signature';
+    h['access-control-allow-headers'] = 'content-type, webhook-id, webhook-timestamp, webhook-signature, x-demo-report';
     h['access-control-max-age'] = '86400';
   }
   return h;
@@ -195,7 +195,12 @@ async function handleWebhook(req: Request, env: Env): Promise<Response> {
     lastError = v.error ?? lastError;
     if (v.error === 'malformed_headers' || v.error === 'timestamp_out_of_window') break; // same for any secret
   }
-  if (!source) return json(req, env, { error: lastError }, lastError === 'malformed_headers' ? 400 : 401);
+  if (!source) {
+    // The browser demo asks for rejections in the body (HTTP 200), so the page logs no network error.
+    // Real senders still get a 4xx, which is what tells them the request was refused.
+    if (req.headers.get('x-demo-report') === '1') return json(req, env, { result: 'rejected', error: lastError });
+    return json(req, env, { error: lastError }, lastError === 'malformed_headers' ? 400 : 401);
+  }
 
   let type = 'unknown';
   let inspectionId = '';
@@ -213,7 +218,8 @@ async function handleWebhook(req: Request, env: Env): Promise<Response> {
   )
     .bind(id, type, inspectionId, source, body, new Date().toISOString())
     .run();
-  if ((res.meta.changes ?? 0) === 0) return json(req, env, { result: 'duplicate' }, 409);
+  // Duplicate: acknowledge with 200 so an at-least-once sender stops retrying, but do not process it again.
+  if ((res.meta.changes ?? 0) === 0) return json(req, env, { result: 'duplicate' });
   return json(req, env, { result: 'accepted', source });
 }
 
